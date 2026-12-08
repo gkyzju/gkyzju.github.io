@@ -16,18 +16,32 @@
 
 ### 2. 把本地代码推上去
 
+本地仓库、`main` 分支和 remote 都已经配好了，直接推：
+
 ```bash
 cd /Users/thomasgao/WorkBuddy/2026-12-08-10-31-18/gkyzju.github.io
-git remote add origin https://github.com/gkyzju/gkyzju.github.io.git
-git branch -M main
 git push -u origin main
 ```
 
-第一次 push 会要求登录。GitHub 已经不支持密码，用 **Personal Access Token** 当密码：
+### 关于认证（remote 已配成 SSH，这一步只为换机或排查参考）
 
-> GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token → 勾 `repo` → 复制生成的 token → 粘贴到终端的 password 处。
+当前 remote 是 `git@github.com:gkyzju/gkyzju.github.io.git`，走 SSH 公钥，首次 push 不需要输任何密码。
 
-或者装了 GitHub CLI 的话，`gh auth login` 一次搞定，之后 push 不用再输。
+**如果换台机器要重新配**：
+
+```bash
+ssh-keygen -t ed25519 -C "gkyzju@gmail.com"    # 一路回车
+cat ~/.ssh/id_ed25519.pub                       # 整行复制
+```
+
+粘贴到 <https://github.com/settings/ssh/new> → Add SSH key，然后 `ssh -T git@github.com` 验证，看到 `Hi gkyzju!` 就成了。
+
+**如果想改成 HTTPS + Token**（`git remote set-url origin https://github.com/gkyzju/gkyzju.github.io.git`），注意三点：
+
+1. **Username 填 `gkyzju`，不要填邮箱** —— 填 `gkyzju@gmail.com` 会报 `Invalid username or token`。
+2. 密码处填 **token**，不是 GitHub 登录密码。注意终端里粘贴密码不回显，容易多带一个空格或换行，报 `Invalid username or token` 多半是这个原因。
+3. 用 **fine-grained token** 时，除了生成 token，还必须在 token 页面的 **Repository access** 里把这个仓库加进去，并在 **Permissions → Repository permissions → Contents** 设为 **Read and write**。少了这步会报 `Permission to gkyzju/gkyzju.github.io.git denied to gkyzju`（403）。
+   最省事的是用 **Tokens (classic)** 勾一个 `repo` 就够。
 
 ### 3. 打开 Pages
 
