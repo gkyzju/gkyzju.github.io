@@ -172,3 +172,77 @@ bundle install
 - **中文标签**可以直接用，锚点会保留中文，链接能正常跳转。
 - **改完 `_config.yml` 需要重启** `jekyll serve`，其他文件不用。
 - **构建失败**时去仓库 Actions 看报错，最常见原因是 front matter 的 YAML 引号没配对（标题里含 `:` 或 `"` 时要用英文引号包住整个标题）。
+
+---
+
+## 七、日常操作速查
+
+### 发布：永远是这三条
+
+```bash
+cd /Users/thomasgao/WorkBuddy/2026-12-08-10-31-18/gkyzju.github.io
+git add -A
+git commit -m "简述这次改了什么"
+git push
+```
+
+push 走 SSH 公钥，**不会再问账号密码**。推完 30–60 秒线上生效，进度看仓库 **Actions** 标签。
+
+> 建议养成习惯：每次动手前先 `git pull`。如果你在网页上改过文件，本地不 pull 就 push 会被拒。
+
+### 新建一篇
+
+```bash
+cp _posts/2025-11-02-why-public-notes.md _posts/2026-12-10-my-note.md
+```
+
+拿一篇现成的当模板，改 front matter 和正文。文件名必须是 `YYYY-MM-DD-英文短标题.md`，**短标题会成为 URL**（`/notes/英文短标题/`），所以用英文、小写、连字符。
+
+想先写草稿、不想立刻公开：放进 `_drafts/my-note.md`（没有日期前缀），本地 `bundle exec jekyll serve --drafts` 能看效果，GitHub 永远不会发布它。要发布时改成 `_posts/2026-12-10-my-note.md` 再 push。
+
+### 修改已有文章
+
+| 你想改 | 怎么做 | 副作用 |
+| --- | --- | --- |
+| 正文内容、错字、补一段 | 直接编辑那个 `.md` | 无 |
+| 标题（显示用） | 改 front matter 的 `title` | 无，URL 不变 |
+| 副标题、标签 | 改 `subtitle` / `tags` | 标签页会自动重排 |
+| 发布日期、排序位置 | 改 `date` | 列表顺序跟着变 |
+| URL | **改文件名** | ⚠️ 旧链接会 404，一般别改 |
+
+改完照上面的三条命令 push 即可。
+
+### 删除一篇文章
+
+```bash
+git rm _posts/2026-11-15-rag-constraints.md
+git commit -m "删除某篇"
+git push
+```
+
+它的 URL 会变成 404（正常现象）。
+
+### 插入图片
+
+1. 把图片放进 `assets/images/`（没有就 `mkdir -p assets/images`）
+2. 正文里写 `![截图说明](/assets/images/foo.png)`
+
+路径以 `/` 开头，不要写相对路径，否则文章页（多层目录）会找不到图。
+
+不会命令行也能传：在 GitHub 网页打开 `assets/images/` → **Add file → Upload files** → 拖进去 → Commit。提交后点开图片，右键复制地址，把 `blob/main` 改成 `raw/main` 再粘进 md。
+
+### 完全不想碰终端的时候
+
+GitHub 网页上可以直接改：打开仓库 → 点进任意 `.md` → 右上角**铅笔图标** → 改 → 底部 **Commit changes**。等于帮你完成了一次提交和 push，Actions 会自动重新部署。
+
+适合改错别字、调标题这类小修。**大段写作还是本地改**，网页的编辑框没有预览公式的能力。
+
+### 只想看看效果，不发布
+
+```bash
+cd /Users/thomasgao/WorkBuddy/2026-12-08-10-31-18/gkyzju.github.io
+export PATH="/opt/homebrew/opt/ruby@3.3/bin:$PATH"
+bundle exec jekyll serve --drafts
+```
+
+打开 <http://127.0.0.1:4000>，存盘自动刷新，`Ctrl+C` 停止。这一步完全在本地，不 push 就没人看得见。
