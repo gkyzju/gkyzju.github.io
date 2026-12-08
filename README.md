@@ -157,6 +157,8 @@ bundle install
 │   ├── css/main.css     # 全部样式
 │   └── js/main.js       # 目录、复制按钮、深浅色切换
 ├── index.html           # 首页
+├── admin/               # 发布台界面（/admin/），server.py 只在本地跑
+├── 写文章.command        # 双击启动本机发布台
 ├── notes.md             # 全部笔记列表（/notes/）
 ├── tags.md              # 标签页（/tags/）
 ├── about.md             # 关于（/about/）
@@ -246,3 +248,57 @@ bundle exec jekyll serve --drafts
 ```
 
 打开 <http://127.0.0.1:4000>，存盘自动刷新，`Ctrl+C` 停止。这一步完全在本地，不 push 就没人看得见。
+
+---
+
+## 八、发布台（图形界面，不用敲命令）
+
+有一套可视化编辑器，左中右三栏：文章列表 / Markdown 编辑 / 实时预览。预览里的公式、代码高亮、表格和线上最终效果一致，截图可以直接 `Cmd+V` 粘进来。
+
+两个入口，共用同一套界面：
+
+| 入口 | 地址 | 谁提交 |
+| --- | --- | --- |
+| 本机 | 双击仓库根目录的 **`写文章.command`** | 你 Mac 上的 git + SSH 公钥，**不需要 token** |
+| 在线 | <https://gkyzju.github.io/admin/> | 浏览器直连 GitHub API，需要一次 token |
+
+### 本机入口（推荐日常用）
+
+双击 `写文章.command`，会自动弹出终端并打开 `http://127.0.0.1:4321/admin/`。用完关掉终端窗口即可。
+
+- 「存草稿」→ 写进 `_drafts/`，只是本地文件，**不提交、不公开**
+- 「发布」→ 写入 `_posts/`、顺手删掉对应草稿、然后 `git commit` + `git push`
+- 图片拖进来或粘贴，自动存进 `assets/images/` 并插入正确的 Markdown 链接
+- 列表里悬停某篇，右侧出现 `×` 可以删除（删除不立即提交，下次发布时一起提交）
+
+### 在线入口（手机、iPad、别的电脑）
+
+打开 <https://gkyzju.github.io/admin/>，第一次会要求填 token：
+
+1. <https://github.com/settings/personal-access-tokens/new>
+2. **Repository access** 选 `Only select repositories` → 勾 `gkyzju.github.io`（这一步漏了就会 403）
+3. **Permissions → Repository permissions → Contents** 设成 `Read and write`
+4. 生成后复制，粘进发布台的「设置」，点「测试连接」，看到“有写权限”就好了
+
+token 只存在那个浏览器的 localStorage 里，换浏览器要重新填。**别在公用电脑上填。**
+
+在线模式下每次「存草稿」也会产生一次提交（因为写入必须经过 GitHub API），草稿存在 `_drafts/`，GitHub Pages 不会发布它。
+
+### 快捷键
+
+| 键 | 作用 |
+| --- | --- |
+| `Cmd+S` | 存草稿 |
+| `Cmd+Enter` | 发布 |
+| `Tab` | 在正文里插入两个空格 |
+
+### 两个入口的差别
+
+| | 本机 | 在线 |
+| --- | --- | --- |
+| 需要 token | 不需要 | 需要 |
+| 存草稿是否产生提交 | 否 | 是 |
+| 离线可用 | 可以 | 不行 |
+| 手机上能用 | 不行 | 可以 |
+
+> 发布台是纯静态页面，`/admin/` 谁都能打开，但**没有 token 只能看不能改**。真正能提交的只有你填了 token 的那个浏览器，以及你这台 Mac。

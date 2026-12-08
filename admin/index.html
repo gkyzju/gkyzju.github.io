@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>发布台 · gkyzju</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./admin.css">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true
+    },
+    svg: { fontCache: 'global' },
+    startup: { typeset: false },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
+  (function () {
+    var saved = localStorage.getItem('adm-theme');
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+  })();
+</script>
+<script defer src="/assets/vendor/mathjax/tex-svg.js"></script>
+<script defer src="./vendor/marked.min.js"></script>
+<script defer src="./vendor/highlight.min.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <button class="icon-btn only-mobile" id="btn-drawer" title="文章列表" aria-label="文章列表">☰</button>
+  <div class="brand">
+    <span class="brand-mark">g</span>
+    <span class="brand-name">发布台</span>
+  </div>
+  <span class="mode-chip" id="mode-chip">检测中…</span>
+  <div class="grow"></div>
+  <button class="btn ghost only-desktop" id="btn-theme" title="切换深浅色">◐</button>
+  <button class="btn ghost" id="btn-settings" title="设置">设置</button>
+  <button class="btn" id="btn-new">新建</button>
+  <button class="btn" id="btn-draft">存草稿</button>
+  <button class="btn primary" id="btn-publish">发布</button>
+</header>
+
+<main class="shell">
+  <aside class="rail" id="rail">
+    <div class="rail-head">
+      <span>文章</span>
+      <button class="icon-btn" id="btn-refresh" title="刷新">↻</button>
+    </div>
+    <div class="rail-scroll">
+      <div class="rail-group">
+        <div class="rail-title">草稿 <em id="count-drafts">0</em></div>
+        <ul class="post-list" id="list-drafts"></ul>
+      </div>
+      <div class="rail-group">
+        <div class="rail-title">已发布 <em id="count-posts">0</em></div>
+        <ul class="post-list" id="list-posts"></ul>
+      </div>
+    </div>
+    <div class="rail-foot" id="sync-state">—</div>
+  </aside>
+
+  <section class="work">
+    <div class="meta">
+      <input class="f-title" id="f-title" placeholder="标题" autocomplete="off" spellcheck="false">
+      <input class="f-sub" id="f-subtitle" placeholder="副标题（可选）" autocomplete="off" spellcheck="false">
+      <div class="meta-row">
+        <label class="field">
+          <span>URL / 文件名</span>
+          <input id="f-slug" placeholder="english-slug" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>日期</span>
+          <input id="f-date" type="date">
+        </label>
+        <label class="field grow-2">
+          <span>标签（逗号分隔）</span>
+          <input id="f-tags" placeholder="transformer, attention" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="check" title="关掉后该文章不加载公式引擎，适合出现美元金额的文章">
+          <input type="checkbox" id="f-math" checked> 渲染公式
+        </label>
+      </div>
+    </div>
+
+    <div class="seg only-mobile" id="seg">
+      <button class="on" data-pane="edit">编辑</button>
+      <button data-pane="preview">预览</button>
+    </div>
+
+    <div class="split" id="split" data-pane="edit">
+      <div class="pane edit-pane">
+        <textarea id="body" spellcheck="false" placeholder="从这里开始写 Markdown…&#10;&#10;支持 $行内公式$、$$独立公式$$、代码块、表格、脚注。&#10;截图可以直接 Cmd+V 粘贴，或者拖进来。"></textarea>
+        <div class="pane-foot">
+          <span id="wc">0 字</span>
+          <span id="dirty" class="dirty"></span>
+        </div>
+      </div>
+      <div class="pane preview-pane">
+        <article class="prose" id="preview">
+          <p class="empty-hint">预览会出现在这里。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="dlg" id="dlg-settings">
+  <form method="dialog" class="dlg-inner">
+    <h2>设置</h2>
+    <p class="dlg-note" id="settings-scope"></p>
+
+    <div class="scope-local" hidden>
+      <p>本机模式：发布动作由你 Mac 上的 git 执行，使用已有的 SSH 公钥，<strong>不需要 token</strong>。</p>
+      <div class="kv"><span>仓库</span><code id="local-repo">—</code></div>
+      <div class="kv"><span>分支</span><code id="local-branch">—</code></div>
+      <div class="kv"><span>远程</span><code id="local-remote">—</code></div>
+      <div class="kv"><span>工作区</span><code id="local-dirty">—</code></div>
+    </div>
+
+    <div class="scope-github" hidden>
+      <p>浏览器模式需要一个 GitHub token 存在这台设备的浏览器里。请用 <strong>fine-grained token</strong>，只授权这一个仓库，权限只要 <code>Contents: Read and write</code>。</p>
+      <label class="field">
+        <span>仓库</span>
+        <input id="s-repo" placeholder="gkyzju/gkyzju.github.io" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>分支</span>
+        <input id="s-branch" placeholder="main" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Token</span>
+        <input id="s-token" type="password" placeholder="github_pat_…" autocomplete="off">
+      </label>
+      <div class="dlg-actions-inline">
+        <button type="button" class="btn" id="btn-test">测试连接</button>
+        <button type="button" class="btn ghost" id="btn-clear">清除 token</button>
+      </div>
+      <p class="dlg-hint" id="test-result"></p>
+    </div>
+
+    <div class="dlg-actions">
+      <button class="btn primary" value="close" id="btn-save-settings">完成</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+</body>
+</html>

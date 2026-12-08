@@ -78,3 +78,6 @@ exclude:
   - vendor
   - .bundle
   - node_modules
+  # 发布台的本机服务端和启动器不需要发布到线上
+  - admin/server.py
+  - 写文章.command
