@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------------------
+# 站点主配置：改这里就能改全站标题、简介、导航和社交链接
+# ---------------------------------------------------------------------------
+
+title: gkyzju
+tagline: Learning notes on machine learning, systems, and engineering.
+description: >-
+  个人学习笔记：机器学习、检索与推理系统、工程实践，以及读论文和写代码过程中
+  想清楚的那些事。
+
+# 作者信息（首页和页脚会用到）
+author:
+  name: gkyzju
+  email: gkyzju@gmail.com
+  github: gkyzju
+  # 下面两个没有就留空，首页会自动隐藏对应链接
+  twitter: ""
+  scholar: ""
+
+# 域名。本地预览时不会被使用，push 到 GitHub 后自动生效
+url: "https://gkyzju.github.io"
+baseurl: ""
+
+lang: zh-CN
+timezone: Asia/Shanghai
+
+# 顶部导航
+nav:
+  - title: Notes
+    url: /notes/
+  - title: Tags
+    url: /tags/
+  - title: About
+    url: /about/
+
+# ---------------------------------------------------------------------------
+# 构建
+# ---------------------------------------------------------------------------
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  auto_ids: true
+  footnote_nr: 1
+  entity_output: as_char
+  toc_levels: 1..3
+  smart_quotes: lsquo,rsquo,ldquo,rdquo
+  syntax_highlighter: rouge
+  syntax_highlighter_opts:
+    css_class: highlight
+    block:
+      line_numbers: false
+
+# 文章地址：/notes/文章文件名/
+permalink: /notes/:title/
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+feed:
+  path: feed.xml
+
+# 新写的文章默认套用 post 版式，并默认开启公式渲染
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+      math: true
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor
+  - .bundle
+  - node_modules

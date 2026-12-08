@@ -1,0 +1,78 @@
+---
+layout: default
+---
+<article class="post">
+  <div class="wrap">
+    <header class="post-header">
+      <div class="post-meta">
+        <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y 年 %-m 月 %-d 日" }}</time>
+        <span class="meta-sep">·</span>
+        <span class="reading-time" data-reading-time>{% assign w = page.content | strip_html | number_of_words %}{{ w | divided_by: 200 | plus: 1 }} min</span>
+        {% if page.tags.size > 0 %}
+        <span class="meta-sep">·</span>
+        <span class="post-tags">
+          {% for tag in page.tags %}{% assign slug = tag | slugify %}<a href="{{ '/tags/' | relative_url }}#{{ slug }}">{{ tag }}</a>{% endfor %}
+        </span>
+        {% endif %}
+      </div>
+      <h1 class="post-title">{{ page.title }}</h1>
+      {% if page.subtitle %}<p class="post-subtitle">{{ page.subtitle }}</p>{% endif %}
+    </header>
+
+    <details class="toc-inline" id="toc-inline-wrap" hidden>
+      <summary>目录</summary>
+      <div id="toc-inline"></div>
+    </details>
+
+    <div class="post-content" id="post-content">
+      {{ content }}
+    </div>
+
+    <footer class="post-footer">
+      <nav class="post-nav" aria-label="上一篇 / 下一篇">
+        {% if page.previous %}
+        <a class="post-nav-item prev" href="{{ page.previous.url | relative_url }}">
+          <span class="post-nav-label">← 更早</span>
+          <span class="post-nav-title">{{ page.previous.title }}</span>
+        </a>
+        {% else %}<span></span>{% endif %}
+        {% if page.next %}
+        <a class="post-nav-item next" href="{{ page.next.url | relative_url }}">
+          <span class="post-nav-label">更新 →</span>
+          <span class="post-nav-title">{{ page.next.title }}</span>
+        </a>
+        {% endif %}
+      </nav>
+      <p class="post-back"><a href="{{ '/notes/' | relative_url }}">← 返回全部笔记</a></p>
+    </footer>
+  </div>
+</article>
+
+<aside class="toc-side" id="toc-side" aria-label="文章目录" hidden></aside>
+
+{% if page.math != false %}
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      tags: 'none'
+    },
+    svg: {
+      fontCache: 'global',
+      scale: 0.98
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      ignoreHtmlClass: 'tex2jax_ignore'
+    },
+    // 先不自动排版，等目录生成完（main.js 里）再统一触发
+    startup: {
+      typeset: false
+    }
+  };
+</script>
+{% comment %} 公式引擎本地自托管，不依赖 CDN，离线/内网也能渲染 {% endcomment %}
+<script defer src="{{ '/assets/vendor/mathjax/tex-svg.js' | relative_url }}"></script>
+{% endif %}
