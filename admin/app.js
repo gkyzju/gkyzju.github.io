@@ -1092,40 +1092,51 @@
 
   /* ---------------- 启动 ---------------- */
 
+  function startLocal(s) {
+    state.backend = 'local';
+    state.info = s;
+    state.remote = s.site || '';
+    setChip();
+    setSyncState((s.dirty ? '工作区有未提交改动' : '工作区干净') + ' · ' + (s.branch || 'main'));
+    return refreshList().catch(function () { });
+  }
+
+  function startGithub() {
+    state.backend = 'github';
+    var c = ghConf();
+    state.remote = 'https://' + c.repo.split('/')[0] + '.github.io';
+    setChip();
+
+    if (!c.token) {
+      setSyncState('点「设置」填入 token 后即可管理文章');
+      setTimeout(openSettings, 400);
+      return Promise.resolve();
+    }
+
+    return refreshList().catch(function () { });
+  }
+
   function boot() {
     bind();
     newPost();
+
+    // 只有从本机服务打开时才可能是 local 模式，避免在线上白跑一个 404 请求
+    var host = location.hostname;
+    var maybeLocal = host === '127.0.0.1' || host === 'localhost' ||
+      host === '::1' || host === '[::1]';
+
+    if (!maybeLocal) {
+      startGithub();
+      return;
+    }
 
     fetch('/api/status', { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('not local');
         return r.json();
       })
-      .then(function (s) {
-        state.backend = 'local';
-        state.info = s;
-        state.remote = s.site || '';
-        setChip();
-        setSyncState((s.dirty ? '工作区有未提交改动' : '工作区干净') + ' · ' + (s.branch || 'main'));
-        return refreshList();
-      })
-      .catch(function () {
-        state.backend = 'github';
-        var c = ghConf();
-        state.remote = 'https://' + c.repo.split('/')[0] + '.github.io';
-        setChip();
-        if (!c.token) {
-          setSyncState('点「设置」填入 token 后即可管理文章');
-          return;
-        }
-        return refreshList().catch(function () { });
-      })
-      .then(function () {
-        // 有未配置 token 的场景，首次进入直接把设置打开
-        if (state.backend === 'github' && !ghConf().token) {
-          setTimeout(openSettings, 400);
-        }
-      });
+      .then(startLocal)
+      .catch(function () { startGithub(); });
   }
 
   if (document.readyState === 'loading') {
