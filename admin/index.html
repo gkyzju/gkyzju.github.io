@@ -133,10 +133,14 @@
         <span>分支</span>
         <input id="s-branch" placeholder="main" autocomplete="off">
       </label>
-      <label class="field">
+      <div class="field">
         <span>Token</span>
-        <input id="s-token" type="password" placeholder="github_pat_…" autocomplete="off">
-      </label>
+        <div class="token-row">
+          <input id="s-token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn ghost btn-eye" id="btn-eye">显示</button>
+        </div>
+        <p class="dlg-hint" id="token-shape"></p>
+      </div>
       <div class="dlg-actions-inline">
         <button type="button" class="btn" id="btn-test">测试连接</button>
         <button type="button" class="btn ghost" id="btn-clear">清除 token</button>

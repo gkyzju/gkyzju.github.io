@@ -575,6 +575,18 @@ code, pre { font-family: var(--font-mono); }
 .dlg .field { margin-bottom: 10px; }
 .dlg .field input { width: 100%; height: 30px; font-family: var(--font-mono); font-size: 0.78rem; }
 
+/* token 输入行：输入框 + 显示/隐藏 */
+.token-row { display: flex; gap: 6px; align-items: stretch; }
+.dlg .field .token-row input { width: auto; flex: 1 1 auto; min-width: 0; }
+.token-row .btn-eye {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.field .dlg-hint { margin-top: 4px; font-size: 0.74rem; }
+
 .kv {
   display: flex;
   gap: 10px;

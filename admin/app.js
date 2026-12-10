@@ -885,6 +885,9 @@
       $('#s-token').value = c.token;
       $('#test-result').textContent = '';
       $('#test-result').className = 'dlg-hint';
+      $('#btn-eye').textContent = '显示';
+      $('#s-token').type = 'password';
+      updateTokenShape();
     }
 
     var dlg = $('#dlg-settings');
@@ -897,6 +900,15 @@
     var branch = $('#s-branch').value.trim() || DEFAULT_BRANCH;
     var token = $('#s-token').value.trim();
 
+    var shape = checkTokenShape(token);
+    if (token && !shape.ok) {
+      var out = $('#test-result');
+      out.className = 'dlg-hint err';
+      out.textContent = shape.msg;
+      updateTokenShape();
+      return false;
+    }
+
     localStorage.setItem(LS.repo, repo);
     localStorage.setItem(LS.branch, branch);
     if (token) localStorage.setItem(LS.token, token);
@@ -907,6 +919,48 @@
     refreshList().catch(function () { });
   }
 
+  /* token 形状检查：fine-grained 是 github_pat_ 开头共 93 位；classic 是 gh[pousr]_ 开头共 40 位。
+     粘贴不完整时 GitHub 只会回一个 401，看不出原因，所以先在本地量一下长度。 */
+  function checkTokenShape(t) {
+    t = (t || '').trim();
+    if (!t) return { ok: false, msg: '还没有填入 token。' };
+    if (/^github_pat_/.test(t)) {
+      if (t.length === 93) return { ok: true, msg: '已粘贴 ' + t.length + ' 位，格式正确。' };
+      return {
+        ok: false,
+        msg: '已粘贴 ' + t.length + ' 位，但 fine-grained token 应该是 93 位 —— 没复制完整，回生成页面重新复制一次。'
+      };
+    }
+    if (/^gh[pousr]_/.test(t)) {
+      if (t.length === 40) return { ok: true, msg: '已粘贴 ' + t.length + ' 位，格式正确（classic token）。' };
+      return { ok: false, msg: '已粘贴 ' + t.length + ' 位，但 classic token 应该是 40 位 —— 没复制完整。' };
+    }
+    if (t.length < 20) {
+      return {
+        ok: false,
+        msg: '已粘贴 ' + t.length + ' 位，只够开头几个字符 —— 复制时被截断了。点右边「显示」核对一下，或回生成页面重新复制。'
+      };
+    }
+    return {
+      ok: false,
+      msg: '已粘贴 ' + t.length + ' 位，但不像 GitHub token（应以 github_pat_ 或 ghp_ 开头）。'
+    };
+  }
+
+  function updateTokenShape() {
+    var el = $('#token-shape');
+    if (!el) return;
+    var v = $('#s-token').value;
+    if (!v.trim()) {
+      el.className = 'dlg-hint';
+      el.textContent = 'fine-grained token 共 93 位，以 github_pat_ 开头。';
+      return;
+    }
+    var r = checkTokenShape(v);
+    el.className = 'dlg-hint ' + (r.ok ? 'ok' : 'err');
+    el.textContent = r.msg;
+  }
+
   function testConnection() {
     var out = $('#test-result');
     out.className = 'dlg-hint';
@@ -915,6 +969,14 @@
     var token = $('#s-token').value.trim();
     var repo = $('#s-repo').value.trim() || DEFAULT_REPO;
 
+    var shape = checkTokenShape(token);
+    if (!shape.ok) {
+      out.className = 'dlg-hint err';
+      out.textContent = shape.msg;
+      updateTokenShape();
+      return;
+    }
+
     localStorage.setItem(LS.token, token);
     localStorage.setItem(LS.repo, repo);
     localStorage.setItem(LS.branch, $('#s-branch').value.trim() || DEFAULT_BRANCH);
@@ -922,7 +984,7 @@
     fetch('https://api.github.com/repos/' + repo, {
       headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }
     }).then(function (r) {
-      if (r.status === 401) throw new Error('token 无效');
+      if (r.status === 401) throw new Error('GitHub 拒绝了这个 token（401）。可能已删除/过期，或复制时混入了多余字符。');
       if (r.status === 404) throw new Error('仓库不存在或 token 看不到它（检查 Repository access）');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -967,15 +1029,30 @@
 
     $('#btn-save-settings').addEventListener('click', function (e) {
       e.preventDefault();
-      saveSettings();
+      if (saveSettings() === false) return;
       $('#dlg-settings').close();
     });
 
     $('#btn-test').addEventListener('click', testConnection);
 
+    $('#s-token').addEventListener('input', updateTokenShape);
+    $('#s-token').addEventListener('paste', function () {
+      var self = this;
+      // 等粘贴真正落进输入框后再量长度
+      setTimeout(function () { self.value = self.value.trim(); updateTokenShape(); }, 0);
+    });
+
+    $('#btn-eye').addEventListener('click', function () {
+      var inp = $('#s-token');
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      this.textContent = show ? '隐藏' : '显示';
+    });
+
     $('#btn-clear').addEventListener('click', function () {
       localStorage.removeItem(LS.token);
       $('#s-token').value = '';
+      updateTokenShape();
       $('#test-result').className = 'dlg-hint';
       $('#test-result').textContent = '已清除。';
       setChip();
