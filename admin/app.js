@@ -22,6 +22,7 @@
     backend: null,          // 'local' | 'github'
     info: null,             // local: 仓库信息
     posts: [],              // 列表
+    listError: null,        // 列表读取失败的原因
     current: null,          // { path, draft, sha, cached }
     dirty: false,
     remote: ''              // 线上地址前缀
@@ -351,7 +352,8 @@
 
         groups.forEach(function (g) {
           g.items.forEach(function (it) {
-            if (it.type !== 'blob' || !/\.md$/.test(it.name)) return;
+            // Contents API 对文件返回 type: "file"；Git Trees API 才是 "blob"。两者都收。
+            if ((it.type !== 'file' && it.type !== 'blob') || !/\.md$/.test(it.name)) return;
             tasks.push(
               ghFetch('/repos/' + c.repo + '/contents/' + it.path + '?ref=' + c.branch)
                 .then(function (file) {
@@ -463,6 +465,14 @@
   }
 
   function renderList() {
+    if (state.listError) {
+      $('#count-drafts').textContent = '—';
+      $('#count-posts').textContent = '—';
+      fillList($('#list-drafts'), [], '列表没读取出来：' + state.listError);
+      fillList($('#list-posts'), [], '点「文章」旁的 ↻ 重试');
+      return;
+    }
+
     var drafts = state.posts.filter(function (p) { return p.draft; });
     var posts = state.posts.filter(function (p) { return !p.draft; });
 
@@ -783,14 +793,18 @@
   function refreshList() {
     return api().list().then(function (items) {
       state.posts = sortPosts(items);
+      state.listError = null;
       renderList();
+      if (state.backend === 'github') {
+        var c = ghConf();
+        setSyncState(c.repo + ' @ ' + c.branch + ' · ' + state.posts.length + ' 篇');
+      }
       return state.posts;
     }).catch(function (e) {
-      if (e.message === 'NO_TOKEN') {
-        setSyncState('未配置 token，无法列出远程文章');
-      } else {
-        setSyncState('列表加载失败：' + humanError(e));
-      }
+      // 读失败必须在列表里看得出来，否则和"仓库本来就是空的"没法区分
+      state.listError = e.message === 'NO_TOKEN' ? '未配置 token' : humanError(e);
+      setSyncState('列表加载失败：' + state.listError);
+      renderList();
       throw e;
     });
   }
